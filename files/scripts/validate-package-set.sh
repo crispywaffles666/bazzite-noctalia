@@ -3,7 +3,7 @@
 set -euxo pipefail
 
 required=(
-    umbriel-nightly
+    umbriel
     noctalia
     noctalia-greeter
     greetd
@@ -11,7 +11,7 @@ required=(
     # The PAM module that unlocks the login keyring via greetd. GDM depends
     # on it, so the GNOME removal path must not let autoremove take it.
     gnome-keyring-pam
-    xdg-desktop-portal-umbriel-nightly
+    xdg-desktop-portal-umbriel
     xdg-desktop-portal-gtk
     nautilus
 )
@@ -24,6 +24,9 @@ banned=(
     xdg-desktop-portal-gnome
     niri
     tuigreet
+    umbriel-nightly
+    xdg-desktop-portal-umbriel-nightly
+    xwayland-satellite
 )
 
 for pkg in "${required[@]}"; do
@@ -41,9 +44,8 @@ if [[ $(rpm --eval "%{lua: print(rpm.vercmp('$noctalia_version', '5.2.0'))}") -l
     exit 1
 fi
 
-# Record which Umbriel snapshot this image ships; install-rebuilt-umbriel.sh
-# logs whether it is the F44 rebuild or Terra's F44 fallback.
-echo "Shipping $(rpm -q umbriel-nightly)"
+# Record which Terra releases this image ships.
+rpm -q umbriel xdg-desktop-portal-umbriel
 
 for pkg in "${banned[@]}"; do
     if rpm -q --quiet "$pkg"; then
@@ -51,17 +53,6 @@ for pkg in "${banned[@]}"; do
         exit 1
     fi
 done
-
-# Terra's current Umbriel RPM has a stale hard dependency on Satellite despite
-# using wlroots native Xwayland. Keep RPM dependencies consistent until Terra
-# removes it; fail if Satellite becomes an unneeded leftover.
-if rpm -q --quiet xwayland-satellite; then
-    if ! rpm -q --requires umbriel-nightly | grep -Fxq xwayland-satellite; then
-        echo "ERROR: xwayland-satellite is installed without an Umbriel RPM requirement" >&2
-        exit 1
-    fi
-    echo "WARNING: Terra umbriel-nightly still requires unused xwayland-satellite" >&2
-fi
 
 if rpm -q --quiet sassc; then
     echo "ERROR: theme build-only package leaked into the final image: sassc" >&2

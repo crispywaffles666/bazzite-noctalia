@@ -11,7 +11,7 @@ Bazzite's gaming foundation with the GNOME desktop stack replaced by the Noctali
 
 ## Desktop and session
 
-The Terra RPM supplies `/usr/share/wayland-sessions/umbriel.desktop` with `Exec=start-umbriel`. Noctalia Greeter selects **Umbriel** by default. The starter [Umbriel config](files/system/etc/skel/.config/umbriel/config.toml) autostarts Noctalia, a helper that closes the overview when a window opens, and a helper that makes the largest landscape monitor primary in Xwayland so X11 and Proton games pick its resolutions instead of a rotated monitor's, and preserves the original image's Dracula colors, scrolling layout, common keybinds, and Screenshot notifier. Umbriel supplies Xwayland internally; Bazzite's existing Terra Xwayland package provides its server binary.
+The image installs stable Umbriel from Terra. The RPM supplies `/usr/share/wayland-sessions/umbriel.desktop` with `Exec=start-umbriel`. Noctalia Greeter selects **Umbriel** by default. The starter [Umbriel config](files/system/etc/skel/.config/umbriel/config.toml) autostarts Noctalia, a helper that closes the overview when a window opens, and a helper that makes the largest landscape monitor primary in Xwayland so X11 and Proton games pick its resolutions instead of a rotated monitor's, and preserves the original image's Dracula colors, scrolling layout, common keybinds, and Screenshot notifier. Umbriel supplies Xwayland internally; Bazzite's existing Terra Xwayland package provides its server binary.
 
 Noctalia's [starter config](files/system/etc/skel/.config/noctalia/config.toml) keeps the source image's shell look and functionality. Noctalia handles screenshots and saves them to `~/Pictures/Screenshots`. The included app configs and helper scripts are otherwise inherited from `bazzite-niri`.
 
@@ -21,9 +21,7 @@ Window moves use a spring curve, and Umbriel's drag physics adds motion and sett
 
 VRR and HDR require supported hardware and are opt-in per output in the Umbriel config. See the commented `[output.DP-1]` example and [Umbriel's output documentation](https://docs.noctalia.dev/umbriel/outputs/). Fullscreen, direct scanout, multi-monitor placement, and native Xwayland use Umbriel's own implementation. Screen sharing uses the Umbriel portal.
 
-The image uses two main portal backends: `xdg-desktop-portal-gtk` for general interfaces, and `xdg-desktop-portal-umbriel-nightly` for ScreenCast and Screenshot. The [portal preference](files/system/etc/xdg-desktop-portal/umbriel-portals.conf) is named for the `Umbriel` desktop session. GNOME Keyring remains for Secret Service and greetd PAM login-keyring unlock; it is not the GNOME screen-capture backend.
-
-**Current Terra RPM caveat:** `umbriel-nightly` still declares `xwayland-satellite` as a hard dependency, although the installed binary uses wlroots native Xwayland. Satellite is installed transitively but is never started by the Umbriel config. The image removes it automatically once Terra drops that obsolete RPM requirement, avoiding a broken dependency graph in the meantime.
+The image uses two main portal backends: `xdg-desktop-portal-gtk` for general interfaces, and Terra's stable `xdg-desktop-portal-umbriel` for ScreenCast and Screenshot. The [portal preference](files/system/etc/xdg-desktop-portal/umbriel-portals.conf) is named for the `Umbriel` desktop session. GNOME Keyring provides Secret Service and unlocks the login keyring through greetd PAM.
 
 Fedora's greetd RPM creates the **`greetd`** account. The greeter runs as that account; tmpfiles and a service prestart create `/var/lib/noctalia-greeter` and its initial settings on each boot, because bootc does not ship `/var`. The image labels that directory `xdm_var_lib_t`, like `/var/lib/greetd`, so SELinux lets the greeter remember the scheme and session picked there. A second prestart copies the [greeter display and clock settings](files/system/etc/noctalia-greeter/greeter.toml) into its state directory. The greeter uses Breezy's portrait rotation and placement, scale 1, and a 12-hour clock. The existing Fedora greetd PAM stack includes `system-auth` and `pam_gnome_keyring.so`.
 
@@ -55,6 +53,8 @@ cp -r /etc/skel/.local/bin ~/.local/
 
 If the graphical session fails, switch to a TTY with `Ctrl+Alt+F3`, sign in, and copy or repair those configs. The greeter uses VT2.
 
+When upgrading from a pre-1.0 Umbriel nightly, update your personal workspace shortcuts after booting the stable image. Named workspaces now use a bare name such as `workspace-switch 1`. Positions on the current monitor use `workspace-switch --index 1`. The same selectors apply to column moves. Run `umbriel config validate` to check the result. [Umbriel workspace switching](https://docs.noctalia.dev/umbriel/workspaces-switching/)
+
 ## Build and validation
 
 ```bash
@@ -64,6 +64,4 @@ bluebuild build recipes/recipe.yml
 
 CI verifies the Bazzite base with the vendored Universal Blue key, pins its digest for the build, and signs the published image. The build validates package presence and absence, portal routing, greetd/PAM integration, the Umbriel session, both starter configs with their installed binaries, themes, and signature policy. Terra and Brave are disabled in the shipped image. Build-time theme tools remain in a disposable stage.
 
-`umbriel-nightly` and its portal are moving targets. Each built image is an immutable bootc deployment; keep a known good deployment available for rollback. The build records the installed RPM versions in its package database, while CI's scheduled builds take current Terra RPMs.
-
-Terra's nightly bot bumps only its rawhide branch, so its F44 `umbriel-nightly` can lag upstream by weeks, and the rawhide binary needs a newer glibc than F44 ships. A disposable `umbriel-builder` stage therefore rebuilds Terra's signed rawhide SRPM against Fedora 44. The image installs that rebuild only when it is newer than Terra's F44 build, was compiled against the image's exact wlroots build, and runs. Otherwise it keeps Terra's F44 RPM. The build log states which one shipped.
+Scheduled builds pick up stable Umbriel and portal releases from Terra. The build logs the installed RPM versions, and each bootc deployment preserves its package set for rollback.

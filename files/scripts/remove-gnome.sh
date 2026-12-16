@@ -18,6 +18,8 @@ packages=(
     gnome-backgrounds gnome-epub-thumbnailer
     gnome-shell-extension-user-theme gnome-shell-extension-gsconnect
     xdg-desktop-portal-gnome
+    # Umbriel uses native Xwayland.
+    xwayland-satellite
 )
 
 family_pattern='^(gnome-shell-extension-|papers)'
@@ -33,7 +35,7 @@ while read -r pkg; do
 done < <(rpm -qa --qf '%{NAME}\n' | grep -E "$family_pattern" || true)
 
 # Mark these as user-picked so autoremove keeps them.
-dnf5 -y mark user xdg-desktop-portal-umbriel-nightly xdg-desktop-portal-gtk gnome-keyring gnome-keyring-pam nautilus
+dnf5 -y mark user xdg-desktop-portal-umbriel xdg-desktop-portal-gtk gnome-keyring gnome-keyring-pam nautilus
 
 if [ "${#remove[@]}" -gt 0 ]; then
     # A normal remove ignores install reasons and drops Nautilus with its add-ons.
@@ -42,10 +44,3 @@ if [ "${#remove[@]}" -gt 0 ]; then
 fi
 
 dnf5 -y autoremove
-
-# An older Terra Umbriel RPM declares an obsolete hard requirement on
-# xwayland-satellite. Drop the package as soon as Terra removes that metadata;
-# while the requirement remains, leave the RPM transaction graph consistent.
-if rpm -q --quiet xwayland-satellite && ! rpm -q --requires umbriel-nightly | grep -Fxq xwayland-satellite; then
-    dnf5 -y remove xwayland-satellite
-fi
