@@ -5,6 +5,7 @@ description: Bazzite gaming image with Umbriel, Noctalia Shell and Noctalia Gree
 
 base-image: ghcr.io/ublue-os/bazzite-gnome
 image-version: stable
+blue-build-tag: v0.9.37
 
 stages:
   - name: theme-builder
